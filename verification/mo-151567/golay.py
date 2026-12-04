@@ -52,12 +52,28 @@ def coordinates(mask):
     return span
 
 
-def orbit_levels():
+def orbit_levels(certificate=None):
     twist = automorphisms()
     low = [sum(1 << twist[i] for i in members(x)) for x in range(1 << 12)]
     high = [sum(1 << twist[i+12] for i in members(x)) for x in range(1 << 11)]
     labels = array('h', [-1]) * (1 << N)
     reps, sizes = [], []
+    # Each recorded move represents the edge entering this member from its parent.
+    moves = bytearray(1 << N) if certificate is not None else None
+    inverse = [twist.index(i) for i in range(N)]
+
+    def to_representative(mask):
+        letters = []
+        while moves[mask]:
+            if moves[mask] == 1:
+                letters.append('r')
+                mask = (mask >> 1) | ((mask & 1) << (N-1))
+            else:
+                letters.append('t')
+                mask = sum(1 << inverse[i] for i in members(mask))
+        assert mask == reps[labels[mask]]
+        return ''.join(letters)
+
 
     def classify(mask):
         if labels[mask] >= 0:
@@ -70,9 +86,11 @@ def orbit_levels():
         while queue:
             u = queue.popleft()
             size += 1
-            for v in (((u << 1) & FULL) | (u >> (N - 1)), low[u & 4095] | high[u >> 12]):
+            for move, v in enumerate((((u << 1) & FULL) | (u >> (N - 1)), low[u & 4095] | high[u >> 12]), 1):
                 if labels[v] == -1:
                     labels[v] = label
+                    if moves is not None:
+                        moves[v] = move
                     queue.append(v)
         sizes.append(size)
         return label
@@ -83,8 +101,18 @@ def orbit_levels():
         for label, prob in mass.items():
             rep = reps[label]
             span = coordinates(rep)
-            exits = Counter(classify(rep | (1 << j)) for j, v in enumerate(COLUMNS)
-                            if v not in span)
+            exits = Counter()
+            edges = []
+            for j, v in enumerate(COLUMNS):
+                if v in span:
+                    continue
+                extended = rep | (1 << j)
+                child = classify(extended)
+                exits[child] += 1
+                if certificate is not None:
+                    edges.append([j, reps[child], to_representative(extended)])
+            if certificate is not None:
+                certificate.append([rep, edges])
             total = sum(exits.values())
             for dest, count in exits.items():
                 next_mass[dest] += prob * count / total
