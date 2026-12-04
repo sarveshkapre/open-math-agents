@@ -1,5 +1,17 @@
 import OMAStatements.S_oeis_a360254
 
+noncomputable def q8g (δ : ℝ) : ℝ := Real.sqrt 6 * (1 + δ)
+noncomputable def q8k (δ : ℝ) : ℝ := Real.pi * (1 - δ) ^ 2 / q8g δ
+noncomputable def q8c (δ : ℝ) : ℝ := Real.pi * δ ^ 2 / q8g δ
+noncomputable def q8h (δ : ℝ) : ℝ := Real.pi / q8g δ
+noncomputable def q8s (n : ℕ) : ℝ := Real.sqrt (Real.sqrt n)
+noncomputable def q8t (δ : ℝ) (n : ℕ) : ℝ := q8h δ * Real.sqrt n - 3 - 2 * q8s n
+noncomputable def q8r : ℝ := -2 * Real.pi / Real.sqrt 3
+noncomputable def q8e6 : ℝ := (Real.sqrt 6 / Real.pi) * Real.exp q8r
+noncomputable def q8z (β R : ℝ) : ℝ := Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R
+noncomputable def q8w (n : ℕ) : Finset (Nat.Partition n) :=
+  by classical exact Finset.univ.filter (fun p => p.parts.card ≤ 2 * p.parts.dedup.card)
+
 namespace OMA.S_oeis_a360254_proof
 
 open Filter Topology
@@ -536,20 +548,21 @@ private lemma P_le_exp (m : ℕ) :
       _ = Real.pi * Real.sqrt (2 * m / 3) := by rw [Real.div_sqrt]
 
 private lemma bad_le_exp {n : ℕ} (hn : 1 ≤ n) :
-    ((Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card : ℝ) ≤
+    ((q8w n).card : ℝ) ≤
       Real.exp (Real.pi * Real.sqrt (2 * n / 3) -
-        (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) * Real.sqrt n) := by
+        q8e6 * Real.sqrt n) := by
   set K := Nat.sqrt (8 * n)
   set α := Real.pi / Real.sqrt (6 * n)
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   have hα : 0 < α := by positivity
-  have hcard1 : (Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card ≤
+  have hcard1 : (q8w n).card ≤
       (Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ K)).card :=
     Finset.card_le_card fun p hp => by
+      unfold q8w at hp
       rw [Finset.mem_filter] at hp ⊢
       exact ⟨Finset.mem_univ _, bad_parts_card_le hp.2⟩
   have hcard2 := hcard1.trans (bad_card_le_restricted n K)
-  have hcardR : ((Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card : ℝ) ≤
+  have hcardR : ((q8w n).card : ℝ) ≤
       _ := Nat.cast_le.mpr hcard2
   have h1 := restricted_card_mul_exp_le n K α
   have h2 := h1.trans (prod_geom_sum_le_exp n K hα)
@@ -568,18 +581,18 @@ private lemma bad_le_exp {n : ℕ} (hn : 1 ≤ n) :
           have : (8 * (n : ℝ)) / (6 * n) = 4 / 3 := by field_simp [hn_pos.ne']; ring
           rw [this, Real.sqrt_div (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
       _ = 2 * Real.pi / Real.sqrt 3 := by ring
-  have hexp_K : Real.exp (-2 * Real.pi / Real.sqrt 3) ≤ Real.exp (-α * K) := by
+  have hexp_K : Real.exp (q8r) ≤ Real.exp (-α * K) := by
     apply Real.exp_le_exp.mpr
-    rw [show -2 * Real.pi / Real.sqrt 3 = -(2 * Real.pi / Real.sqrt 3) by ring]
+    rw [show q8r = -(2 * Real.pi / Real.sqrt 3) by unfold q8r; ring]
     linarith
   have h_inv_α : (1 : ℝ) / α = Real.sqrt 6 / Real.pi * Real.sqrt n := by
     dsimp [α]
     rw [one_div_div, Real.sqrt_mul (by norm_num)]
     ring
-  have h_tail : (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) * Real.sqrt n ≤
+  have h_tail : q8e6 * Real.sqrt n ≤
       Real.exp (-α * K) / α := by
-    calc (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) * Real.sqrt n
-        = Real.exp (-2 * Real.pi / Real.sqrt 3) * (1 / α) := by rw [h_inv_α]; ring
+    calc q8e6 * Real.sqrt n
+        = Real.exp (q8r) * (1 / α) := by rw [h_inv_α]; unfold q8e6; ring
       _ ≤ Real.exp (-α * K) * (1 / α) := mul_le_mul_of_nonneg_right hexp_K (by positivity)
       _ = Real.exp (-α * K) / α := by ring
   have h_main : α * n + Real.pi ^ 2 / (6 * α) = Real.pi * Real.sqrt (2 * n / 3) := by
@@ -596,7 +609,7 @@ private lemma bad_le_exp {n : ℕ} (hn : 1 ≤ n) :
       _ = Real.pi * (2 * n) / (3 * Real.sqrt (2 * n / 3)) := by rw [hsq23]; ring
       _ = Real.pi * ((2 * n / 3) / Real.sqrt (2 * n / 3)) := by ring
       _ = Real.pi * Real.sqrt (2 * n / 3) := by rw [Real.div_sqrt]
-  calc ((Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card : ℝ)
+  calc ((q8w n).card : ℝ)
       ≤ ((Finset.univ.filter (fun q : Nat.Partition n => ∀ y ∈ q.parts, y ≤ K)).card : ℝ) := hcardR
     _ = ((Finset.univ.filter (fun q : Nat.Partition n => ∀ y ∈ q.parts, y ≤ K)).card : ℝ) *
           Real.exp (-α * n) * Real.exp (α * n) := by
@@ -606,7 +619,7 @@ private lemma bad_le_exp {n : ℕ} (hn : 1 ≤ n) :
     _ = Real.exp (α * n + ∑ k ∈ Finset.Icc 1 K, (-Real.log (1 - Real.exp (-α * k)))) := by
         rw [← Real.exp_add]; ring_nf
     _ ≤ Real.exp (Real.pi * Real.sqrt (2 * n / 3) -
-          (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) * Real.sqrt n) := by
+          q8e6 * Real.sqrt n) := by
         apply Real.exp_le_exp.mpr
         linarith
 
@@ -795,7 +808,7 @@ private lemma sum_inv_succ_le_two_sqrt (R : ℕ) :
 
 private lemma sum_neg_log_one_sub_exp_ge {β : ℝ} (hβ : 0 < β) (M R : ℕ) (hR1 : 1 ≤ R)
     (hR : (R : ℝ) ≤ 1 / β) :
-    (1 - Real.exp (-β * M)) * (Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R) ≤
+    (1 - Real.exp (-β * M)) * (q8z β R) ≤
       ∑ k ∈ Finset.Icc 1 M, (-Real.log (1 - Real.exp (-β * k))) := by
   have h1 : ∀ k ∈ Finset.Icc 1 M,
       ∑ r ∈ Finset.range R, (Real.exp (-β * k)) ^ (r + 1) / ((r : ℝ) + 1) ≤
@@ -866,7 +879,7 @@ private lemma sum_neg_log_one_sub_exp_ge {β : ℝ} (hβ : 0 < β) (M R : ℕ) (
         ∑' r : ℕ, (1 : ℝ) / ((r + R : ℝ) + 1) ^ 2 := by
       congr 1; ext r; push_cast; ring_nf
     linarith
-  have hsum_bound : Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R ≤
+  have hsum_bound : q8z β R ≤
       ∑ r ∈ Finset.range R, (1 / (β * ((r : ℝ) + 1) ^ 2) - 1 / ((r : ℝ) + 1)) := by
     rw [Finset.sum_sub_distrib]
     have hA : ∑ r ∈ Finset.range R, 1 / (β * ((r : ℝ) + 1) ^ 2) =
@@ -881,9 +894,10 @@ private lemma sum_neg_log_one_sub_exp_ge {β : ℝ} (hβ : 0 < β) (M R : ℕ) (
         _ ≤ (∑ r ∈ Finset.range R, (1 : ℝ) / ((r : ℝ) + 1) ^ 2) / β :=
             div_le_div_of_nonneg_right hzeta_split hβ.le
     have hB_le := sum_inv_succ_le_two_sqrt R
+    unfold q8z
     linarith
   have hnum_nn : 0 ≤ 1 - Real.exp (-β * M) := sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by nlinarith))
-  calc (1 - Real.exp (-β * M)) * (Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R)
+  calc (1 - Real.exp (-β * M)) * (q8z β R)
       ≤ (1 - Real.exp (-β * M)) *
           ∑ r ∈ Finset.range R, (1 / (β * ((r : ℝ) + 1) ^ 2) - 1 / ((r : ℝ) + 1)) :=
         mul_le_mul_of_nonneg_left hsum_bound hnum_nn
@@ -898,7 +912,7 @@ private lemma sum_neg_log_one_sub_exp_ge {β : ℝ} (hβ : 0 < β) (M R : ℕ) (
 private lemma prod_geom_sum_ge_exp {β : ℝ} (hβ : 0 < β) (M R : ℕ) (hR1 : 1 ≤ R)
     (hR : (R : ℝ) ≤ 1 / β) (hM : (M : ℝ) * Real.exp (-β * (M + 1)) ≤ 1 / 2) :
     (1 / 2 : ℝ) * Real.exp ((1 - Real.exp (-β * M)) *
-        (Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R)) ≤
+        (q8z β R)) ≤
       ∏ k ∈ Finset.Icc 1 M, ∑ j ∈ Finset.range (M + 1), (Real.exp (-β * k)) ^ j := by
   have hprod_eq : ∏ k ∈ Finset.Icc 1 M, ∑ j ∈ Finset.range (M + 1), (Real.exp (-β * k)) ^ j =
       (∏ k ∈ Finset.Icc 1 M, (1 - (Real.exp (-β * k)) ^ (M + 1))) *
@@ -974,13 +988,13 @@ private lemma exp_neg_le_div_pow (k : ℕ) {x : ℝ} (hx : 0 < x) :
   linarith
 
 private lemma two_sqrt_sqrt_le_mul_add {c : ℝ} (hc : 0 < c) {n : ℕ} (_hn : 1 ≤ n) :
-    2 * Real.sqrt (Real.sqrt n) ≤ (c / 2) * Real.sqrt n + 2 / c := by
-  have h1 : 0 ≤ (c * Real.sqrt (Real.sqrt n) - 2) ^ 2 := sq_nonneg _
-  have h2 : Real.sqrt (Real.sqrt n) ^ 2 = Real.sqrt n := Real.sq_sqrt (Real.sqrt_nonneg n)
-  have h3 : 4 * c * Real.sqrt (Real.sqrt n) ≤ c ^ 2 * Real.sqrt n + 4 := by
+    2 * q8s n ≤ (c / 2) * Real.sqrt n + 2 / c := by
+  have h1 : 0 ≤ (c * q8s n - 2) ^ 2 := sq_nonneg _
+  have h2 : q8s n ^ 2 = Real.sqrt n := Real.sq_sqrt (Real.sqrt_nonneg n)
+  have h3 : 4 * c * q8s n ≤ c ^ 2 * Real.sqrt n + 4 := by
     nlinarith [h1, h2]
-  have h4 : (2 * Real.sqrt (Real.sqrt n)) * (2 * c) ≤ ((c / 2) * Real.sqrt n + 2 / c) * (2 * c) := by
-    calc (2 * Real.sqrt (Real.sqrt n)) * (2 * c) = 4 * c * Real.sqrt (Real.sqrt n) := by ring
+  have h4 : (2 * q8s n) * (2 * c) ≤ ((c / 2) * Real.sqrt n + 2 / c) * (2 * c) := by
+    calc (2 * q8s n) * (2 * c) = 4 * c * q8s n := by ring
       _ ≤ c ^ 2 * Real.sqrt n + 4 := h3
       _ = ((c / 2) * Real.sqrt n + 2 / c) * (2 * c) := by field_simp [hc.ne']; ring
   exact le_of_mul_le_mul_right h4 (by positivity)
@@ -991,11 +1005,11 @@ private lemma P_lower_bound_aux_tendsto (δ : ℝ) (hδ : 0 < δ) (hδ_le : δ �
       (1 : ℝ) ≤ Real.sqrt (6 * n) / (Real.pi * (1 + δ)) ∧
       (n : ℝ) * Real.exp (-(Real.pi * (1 + δ) / Real.sqrt 6) * Real.sqrt n) ≤ 1 / 2 ∧
       Real.exp (-(Real.pi * (1 + δ) / Real.sqrt 6) * Real.sqrt n) *
-          (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) ≤ 1 ∧
-      ((n : ℝ) ^ 3 + 1) * Real.exp (-(Real.pi * δ ^ 2 / (Real.sqrt 6 * (1 + δ))) * Real.sqrt n) ≤
-        (1 / 4 : ℝ) * Real.exp (-3 - 2 * Real.sqrt (Real.sqrt n)) := by
-  set c_win : ℝ := Real.pi * δ ^ 2 / (Real.sqrt 6 * (1 + δ))
-  have hc_win : 0 < c_win := by positivity
+          (q8h δ * Real.sqrt n) ≤ 1 ∧
+      ((n : ℝ) ^ 3 + 1) * Real.exp (-(q8c δ) * Real.sqrt n) ≤
+        (1 / 4 : ℝ) * Real.exp (-3 - 2 * q8s n) := by
+  set c_win : ℝ := q8c δ
+  have hc_win : 0 < c_win := by rw [show c_win = q8c δ from rfl]; unfold q8c q8g; positivity
   set c_beta : ℝ := Real.pi * (1 + δ) / Real.sqrt 6
   have hc_beta : 0 < c_beta := by positivity
   have ht1 : Tendsto (fun n : ℕ => (n : ℝ) * Real.exp (-c_beta * Real.sqrt n)) atTop (𝓝 0) := by
@@ -1018,21 +1032,22 @@ private lemma P_lower_bound_aux_tendsto (δ : ℝ) (hδ : 0 < δ) (hδ_le : δ �
     · simpa using (tendsto_const_nhds.div_atTop
         (tendsto_natCast_atTop_atTop.const_mul_atTop (pow_pos hc_beta 4)))
   have ht2 : Tendsto (fun n : ℕ =>
-      Real.exp (-c_beta * Real.sqrt n) * (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n))
+      Real.exp (-c_beta * Real.sqrt n) * (q8h δ * Real.sqrt n))
       atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun _ => by positivity)
-      (g := fun n : ℕ => (2 * Real.pi / (c_beta ^ 2 * Real.sqrt 6 * (1 + δ))) / Real.sqrt n)
+    refine squeeze_zero' (Eventually.of_forall fun _ => by unfold q8h q8g; positivity)
+      (g := fun n : ℕ => (2 * Real.pi / (c_beta ^ 2 * q8g δ)) / Real.sqrt n)
       ?_ ?_
     · refine (eventually_ge_atTop 1).mono fun n hn => ?_
       have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
       have h := exp_neg_le_div_pow 2 (mul_pos hc_beta (Real.sqrt_pos.mpr hn_pos))
       have hsq_n : Real.sqrt n ^ 2 = n := Real.sq_sqrt hn_pos.le
       rw [neg_mul]
-      calc Real.exp (-(c_beta * Real.sqrt n)) * (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n)
+      calc Real.exp (-(c_beta * Real.sqrt n)) * (q8h δ * Real.sqrt n)
           ≤ ((Nat.factorial 2 : ℝ) / (c_beta * Real.sqrt n) ^ 2) *
-              (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) :=
-            mul_le_mul_of_nonneg_right h (by positivity)
-        _ = (2 * Real.pi / (c_beta ^ 2 * Real.sqrt 6 * (1 + δ))) / Real.sqrt n := by
+              (q8h δ * Real.sqrt n) :=
+            mul_le_mul_of_nonneg_right h (by unfold q8h q8g; positivity)
+        _ = (2 * Real.pi / (c_beta ^ 2 * q8g δ)) / Real.sqrt n := by
+            unfold q8h q8g
             rw [mul_pow, hsq_n]
             norm_num [Nat.factorial]
             field_simp [hn_pos.ne', (Real.sqrt_pos.mpr hn_pos).ne', hsq_n]
@@ -1040,7 +1055,7 @@ private lemma P_lower_bound_aux_tendsto (δ : ℝ) (hδ : 0 < δ) (hδ_le : δ �
     · refine tendsto_const_nhds.div_atTop ?_
       exact Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
   have ht3 : Tendsto (fun n : ℕ =>
-      ((n : ℝ) ^ 3 + 1) * Real.exp (3 + 2 * Real.sqrt (Real.sqrt n) - c_win * Real.sqrt n))
+      ((n : ℝ) ^ 3 + 1) * Real.exp (3 + 2 * q8s n - c_win * Real.sqrt n))
       atTop (𝓝 0) := by
     refine squeeze_zero' (Eventually.of_forall fun _ => by positivity)
       (g := fun n : ℕ =>
@@ -1049,7 +1064,7 @@ private lemma P_lower_bound_aux_tendsto (δ : ℝ) (hδ : 0 < δ) (hδ_le : δ �
     · refine (eventually_ge_atTop 1).mono fun n hn => ?_
       have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
       have h_ev := two_sqrt_sqrt_le_mul_add hc_win hn
-      have hexp_le : Real.exp (3 + 2 * Real.sqrt (Real.sqrt n) - c_win * Real.sqrt n) ≤
+      have hexp_le : Real.exp (3 + 2 * q8s n - c_win * Real.sqrt n) ≤
           Real.exp (3 + 2 / c_win) * Real.exp (-(c_win / 2 * Real.sqrt n)) := by
         rw [← Real.exp_add]
         apply Real.exp_le_exp.mpr
@@ -1061,7 +1076,7 @@ private lemma P_lower_bound_aux_tendsto (δ : ℝ) (hδ : 0 < δ) (hδ_le : δ �
       have hn1 : ((n : ℝ) ^ 3 + 1) ≤ 2 * (n : ℝ) ^ 3 := by
         have : (1 : ℝ) ≤ (n : ℝ) ^ 3 := one_le_pow₀ (by exact_mod_cast hn)
         linarith
-      calc ((n : ℝ) ^ 3 + 1) * Real.exp (3 + 2 * Real.sqrt (Real.sqrt n) - c_win * Real.sqrt n)
+      calc ((n : ℝ) ^ 3 + 1) * Real.exp (3 + 2 * q8s n - c_win * Real.sqrt n)
           ≤ (2 * (n : ℝ) ^ 3) * (Real.exp (3 + 2 / c_win) * Real.exp (-(c_win / 2 * Real.sqrt n))) :=
             mul_le_mul hn1 hexp_le (Real.exp_pos _).le (by positivity)
         _ ≤ (2 * (n : ℝ) ^ 3) * (Real.exp (3 + 2 / c_win) *
@@ -1089,10 +1104,10 @@ private lemma P_lower_bound_aux_tendsto (δ : ℝ) (hδ : 0 < δ) (hδ_le : δ �
   obtain ⟨a, b, c, d, e⟩ := hN₁ n hn
   refine ⟨a, b, c, d, ?_⟩
   calc ((n : ℝ) ^ 3 + 1) * Real.exp (-c_win * Real.sqrt n)
-      = ((n : ℝ) ^ 3 + 1) * Real.exp (3 + 2 * Real.sqrt (Real.sqrt n) - c_win * Real.sqrt n) *
-          Real.exp (-3 - 2 * Real.sqrt (Real.sqrt n)) := by
+      = ((n : ℝ) ^ 3 + 1) * Real.exp (3 + 2 * q8s n - c_win * Real.sqrt n) *
+          Real.exp (-3 - 2 * q8s n) := by
         rw [mul_assoc, ← Real.exp_add]; congr 2; ring
-    _ ≤ (1 / 4 : ℝ) * Real.exp (-3 - 2 * Real.sqrt (Real.sqrt n)) :=
+    _ ≤ (1 / 4 : ℝ) * Real.exp (-3 - 2 * q8s n) :=
         mul_le_mul_of_nonneg_right e (Real.exp_pos _).le
 
 private lemma P_lower_bound_out_term {δ β : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) (hβ : 0 < β)
@@ -1100,9 +1115,10 @@ private lemma P_lower_bound_out_term {δ β : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1
     (hβ_def : β = Real.pi * (1 + δ) / Real.sqrt (6 * n))
     (hm_out : ¬ (((1 - δ) / (1 + δ)) ^ 2 * n ≤ (m : ℝ) ∧ m ≤ n)) :
     (P m : ℝ) * Real.exp (-β * m) ≤
-      Real.exp ((Real.pi / (Real.sqrt 6 * (1 + δ)) -
-        Real.pi * δ ^ 2 / (Real.sqrt 6 * (1 + δ))) * Real.sqrt n) := by
-  have hpi2_eq : Real.pi ^ 2 / (6 * β) = Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n := by
+      Real.exp ((q8h δ -
+        q8c δ) * Real.sqrt n) := by
+  have hpi2_eq : Real.pi ^ 2 / (6 * β) = q8h δ * Real.sqrt n := by
+    unfold q8h q8g
     rw [hβ_def, Real.sqrt_mul (by norm_num)]
     have hsq6 : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
     field_simp [Real.pi_ne_zero, Real.sqrt_ne_zero'.mpr (by norm_num : (0 : ℝ) < 6)]
@@ -1144,7 +1160,8 @@ private lemma P_lower_bound_out_term {δ β : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1
     exact sq_le_sq' (by linarith [abs_nonneg (Real.sqrt m - Real.sqrt n / (1 + δ)),
       show 0 ≤ δ / (1 + δ) * Real.sqrt n by positivity]) hgap
   have h_win_eq : β * (δ / (1 + δ) * Real.sqrt n) ^ 2 =
-      (Real.pi * δ ^ 2 / (Real.sqrt 6 * (1 + δ))) * Real.sqrt n := by
+      (q8c δ) * Real.sqrt n := by
+    unfold q8c q8g
     rw [hβ_def, Real.sqrt_mul (by norm_num)]
     have hsq6 : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
     have hsqn : Real.sqrt n ^ 2 = n := Real.sq_sqrt hn_pos.le
@@ -1154,22 +1171,22 @@ private lemma P_lower_bound_out_term {δ β : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1
         P_sqrt_window_bound hβ m
     _ ≤ Real.exp (Real.pi ^ 2 / (6 * β) - β * (δ / (1 + δ) * Real.sqrt n) ^ 2) := by
         apply Real.exp_le_exp.mpr; linarith
-    _ = Real.exp ((Real.pi / (Real.sqrt 6 * (1 + δ)) -
-          Real.pi * δ ^ 2 / (Real.sqrt 6 * (1 + δ))) * Real.sqrt n) := by
+    _ = Real.exp ((q8h δ -
+          q8c δ) * Real.sqrt n) := by
         rw [hpi2_eq, h_win_eq]; congr 1; ring
 
 private lemma P_lower_bound :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
       (1 / (4 * ((n : ℝ) + 1))) *
         Real.exp (Real.pi / Real.sqrt 6 * ((1 + (1 - (1 / 1000 : ℝ)) ^ 2) / (1 + 1 / 1000)) *
-          Real.sqrt n - 3 - 2 * Real.sqrt (Real.sqrt n)) ≤ (P n : ℝ) := by
+          Real.sqrt n - 3 - 2 * q8s n) ≤ (P n : ℝ) := by
   set δ : ℝ := 1 / 1000
   have hδ : 0 < δ := by norm_num
   have hδ1 : δ < 1 := by norm_num
   have hδ_le : δ ≤ 1 / 1000 := le_rfl
   have hpi3 : (3 : ℝ) < Real.pi := Real.pi_gt_three
   have hsq6_lt : Real.sqrt 6 < 3 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
-  set c_win : ℝ := Real.pi * δ ^ 2 / (Real.sqrt 6 * (1 + δ))
+  set c_win : ℝ := q8c δ
   set c_beta : ℝ := Real.pi * (1 + δ) / Real.sqrt 6
   obtain ⟨N₁, hN₁⟩ := P_lower_bound_aux_tendsto δ hδ hδ_le
   refine ⟨N₁, fun n hn => ?_⟩
@@ -1214,7 +1231,7 @@ private lemma P_lower_bound :
     calc (1 / 2 : ℝ) = β * (1 / (2 * β)) := by field_simp [hβ.ne']
       _ ≤ β * R := mul_le_mul_of_nonneg_left h_half hβ.le
   have h_inv_βR : 1 / (β * R) ≤ 2 := (div_le_iff₀ (by positivity)).mpr (by linarith)
-  have h_sqrtR : Real.sqrt R ≤ Real.sqrt (Real.sqrt n) := Real.sqrt_le_sqrt hR_le_sqrt
+  have h_sqrtR : Real.sqrt R ≤ q8s n := Real.sqrt_le_sqrt hR_le_sqrt
   have hβn_eq : β * n = c_beta * Real.sqrt n := by
     dsimp [β, c_beta]
     rw [Real.sqrt_mul (by norm_num)]
@@ -1229,35 +1246,36 @@ private lemma P_lower_bound :
       _ = (n : ℝ) * Real.exp (-c_beta * Real.sqrt n) := by rw [neg_mul, hβn_eq, ← neg_mul]
       _ ≤ 1 / 2 := h_Mexp
   have hS_ge := prod_geom_sum_ge_exp hβ n R hR_ge1 hR_le hM_cond
-  have hpi2_eq : Real.pi ^ 2 / (6 * β) = Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n := by
+  have hpi2_eq : Real.pi ^ 2 / (6 * β) = q8h δ * Real.sqrt n := by
+    unfold q8h q8g
     dsimp [β]
     rw [Real.sqrt_mul (by norm_num)]
     have hsq6 : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
     field_simp [Real.pi_ne_zero, Real.sqrt_ne_zero'.mpr (by norm_num : (0 : ℝ) < 6)]
     rw [hsq6]
-  have hexp_main : Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 - 2 * Real.sqrt (Real.sqrt n) ≤
-      (1 - Real.exp (-β * n)) * (Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R) := by
-    have h1 : Real.pi ^ 2 / (6 * β) - 2 - 2 * Real.sqrt (Real.sqrt n) ≤
-        Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R := by linarith
-    have h2 : (1 - Real.exp (-β * n)) * (Real.pi ^ 2 / (6 * β) - 2 - 2 * Real.sqrt (Real.sqrt n)) ≥
-        Real.pi ^ 2 / (6 * β) - 3 - 2 * Real.sqrt (Real.sqrt n) := by
+  have hexp_main : q8t δ n ≤
+      (1 - Real.exp (-β * n)) * (q8z β R) := by
+    have h1 : Real.pi ^ 2 / (6 * β) - 2 - 2 * q8s n ≤
+        q8z β R := by unfold q8z; linarith
+    have h2 : (1 - Real.exp (-β * n)) * (Real.pi ^ 2 / (6 * β) - 2 - 2 * q8s n) ≥
+        Real.pi ^ 2 / (6 * β) - 3 - 2 * q8s n := by
       have h_mul : Real.exp (-β * n) * (Real.pi ^ 2 / (6 * β)) ≤ 1 := by
         rw [neg_mul, hβn_eq, ← neg_mul, hpi2_eq]; exact h_tail1
-      have h_nn : 0 ≤ Real.exp (-β * n) * (2 + 2 * Real.sqrt (Real.sqrt n)) := by positivity
+      have h_nn : 0 ≤ Real.exp (-β * n) * (2 + 2 * q8s n) := by unfold q8s; positivity
       nlinarith
     have h3 : 0 ≤ 1 - Real.exp (-β * n) := sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by nlinarith))
-    calc Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 - 2 * Real.sqrt (Real.sqrt n)
-        = Real.pi ^ 2 / (6 * β) - 3 - 2 * Real.sqrt (Real.sqrt n) := by rw [hpi2_eq]
-      _ ≤ (1 - Real.exp (-β * n)) * (Real.pi ^ 2 / (6 * β) - 2 - 2 * Real.sqrt (Real.sqrt n)) := h2
-      _ ≤ (1 - Real.exp (-β * n)) * (Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R) :=
+    calc q8t δ n
+        = Real.pi ^ 2 / (6 * β) - 3 - 2 * q8s n := by unfold q8t; rw [hpi2_eq]
+      _ ≤ (1 - Real.exp (-β * n)) * (Real.pi ^ 2 / (6 * β) - 2 - 2 * q8s n) := h2
+      _ ≤ (1 - Real.exp (-β * n)) * (q8z β R) :=
           mul_le_mul_of_nonneg_left h1 h3
   have hS_ge2 : (1 / 2 : ℝ) *
-      Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 - 2 * Real.sqrt (Real.sqrt n)) ≤
+      Real.exp (q8t δ n) ≤
       ∑ m ∈ Finset.range (n ^ 3 + 1), (P m : ℝ) * Real.exp (-β * m) := by
     calc (1 / 2 : ℝ) *
-          Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 - 2 * Real.sqrt (Real.sqrt n))
+          Real.exp (q8t δ n)
         ≤ (1 / 2 : ℝ) * Real.exp ((1 - Real.exp (-β * n)) *
-            (Real.pi ^ 2 / (6 * β) - 1 / (β * R) - 2 * Real.sqrt R)) :=
+            (q8z β R)) :=
           mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp_main) (by norm_num)
       _ ≤ ∏ k ∈ Finset.Icc 1 n, ∑ j ∈ Finset.range (n + 1), (Real.exp (-β * k)) ^ j := hS_ge
       _ ≤ ∑ m ∈ Finset.range (n ^ 3 + 1), (P m : ℝ) * Real.exp (-β * m) :=
@@ -1271,43 +1289,40 @@ private lemma P_lower_bound :
     rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (n ^ 3 + 1))
       (fun m : ℕ => ((1 - δ) / (1 + δ)) ^ 2 * n ≤ (m : ℝ) ∧ m ≤ n)]
   have hOut_le : ∑ m ∈ Out, (P m : ℝ) * Real.exp (-β * m) ≤
-      (1 / 4 : ℝ) * Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 -
-        2 * Real.sqrt (Real.sqrt n)) := by
+      (1 / 4 : ℝ) * Real.exp (q8t δ n) := by
     have hterm : ∀ m ∈ Out, (P m : ℝ) * Real.exp (-β * m) ≤
-        Real.exp ((Real.pi / (Real.sqrt 6 * (1 + δ)) - c_win) * Real.sqrt n) := fun m hm =>
+        Real.exp ((q8h δ - c_win) * Real.sqrt n) := fun m hm =>
       P_lower_bound_out_term hδ hδ1 hβ hn_pos rfl (Finset.mem_filter.mp hm).2
     calc ∑ m ∈ Out, (P m : ℝ) * Real.exp (-β * m)
-        ≤ ∑ _m ∈ Out, Real.exp ((Real.pi / (Real.sqrt 6 * (1 + δ)) - c_win) * Real.sqrt n) :=
+        ≤ ∑ _m ∈ Out, Real.exp ((q8h δ - c_win) * Real.sqrt n) :=
           Finset.sum_le_sum hterm
-      _ = (Out.card : ℝ) * Real.exp ((Real.pi / (Real.sqrt 6 * (1 + δ)) - c_win) * Real.sqrt n) := by
+      _ = (Out.card : ℝ) * Real.exp ((q8h δ - c_win) * Real.sqrt n) := by
           simp [nsmul_eq_mul]
-      _ ≤ ((n : ℝ) ^ 3 + 1) * Real.exp ((Real.pi / (Real.sqrt 6 * (1 + δ)) - c_win) * Real.sqrt n) := by
+      _ ≤ ((n : ℝ) ^ 3 + 1) * Real.exp ((q8h δ - c_win) * Real.sqrt n) := by
           gcongr
           exact_mod_cast (Finset.card_filter_le _ _).trans (by simp)
       _ = ((n : ℝ) ^ 3 + 1) * Real.exp (-c_win * Real.sqrt n) *
-            Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) := by
+            Real.exp (q8h δ * Real.sqrt n) := by
           rw [mul_assoc, ← Real.exp_add]; congr 2; ring
-      _ ≤ ((1 / 4 : ℝ) * Real.exp (-3 - 2 * Real.sqrt (Real.sqrt n))) *
-            Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) :=
+      _ ≤ ((1 / 4 : ℝ) * Real.exp (-3 - 2 * q8s n)) *
+            Real.exp (q8h δ * Real.sqrt n) :=
           mul_le_mul_of_nonneg_right h_out (Real.exp_pos _).le
-      _ = (1 / 4 : ℝ) * Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 -
-            2 * Real.sqrt (Real.sqrt n)) := by
-          rw [mul_assoc, ← Real.exp_add]; congr 2; ring
-  have hW_ge : (1 / 4 : ℝ) * Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 -
-      2 * Real.sqrt (Real.sqrt n)) ≤ ∑ m ∈ W, (P m : ℝ) * Real.exp (-β * m) := by linarith
+      _ = (1 / 4 : ℝ) * Real.exp (q8t δ n) := by
+          rw [mul_assoc, ← Real.exp_add]; congr 2; unfold q8t q8h q8g; ring
+  have hW_ge : (1 / 4 : ℝ) * Real.exp (q8t δ n) ≤ ∑ m ∈ W, (P m : ℝ) * Real.exp (-β * m) := by linarith
   have hW_le : ∑ m ∈ W, (P m : ℝ) * Real.exp (-β * m) ≤
       ((n : ℝ) + 1) * (P n : ℝ) *
-        Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) := by
+        Real.exp (-q8k δ * Real.sqrt n) := by
     have hW_term : ∀ m ∈ W, (P m : ℝ) * Real.exp (-β * m) ≤
-        (P n : ℝ) * Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) := by
+        (P n : ℝ) * Real.exp (-q8k δ * Real.sqrt n) := by
       intro m hm
       rw [Finset.mem_filter] at hm
       have hm_le : P m ≤ P n := P_mono hm.2.2
-      have hm_exp : -β * m ≤ -Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n := by
+      have hm_exp : -β * m ≤ -q8k δ * Real.sqrt n := by
         have hbm : β * (((1 - δ) / (1 + δ)) ^ 2 * n) ≤ β * m := mul_le_mul_of_nonneg_left hm.2.1 hβ.le
         have h_eq : β * (((1 - δ) / (1 + δ)) ^ 2 * n) =
-            Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n := by
-          dsimp [β]
+            q8k δ * Real.sqrt n := by
+          dsimp [β, q8k, q8g]
           rw [Real.sqrt_mul (by norm_num)]
           have hsq : Real.sqrt n ≠ 0 := (Real.sqrt_pos.mpr hn_pos).ne'
           have hsq6 : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
@@ -1315,8 +1330,8 @@ private lemma P_lower_bound :
           field_simp [hsq, Real.sqrt_ne_zero'.mpr (by norm_num : (0 : ℝ) < 6)]
           rw [hsqn]
           ring
-        rw [show -Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n =
-          -(Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) by ring]
+        rw [show -q8k δ * Real.sqrt n =
+          -(q8k δ * Real.sqrt n) by ring]
         linarith
       exact mul_le_mul (Nat.cast_le.mpr hm_le) (Real.exp_le_exp.mpr hm_exp) (Real.exp_pos _).le
         (Nat.cast_nonneg _)
@@ -1325,41 +1340,40 @@ private lemma P_lower_bound :
         Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_filter.mp hm).2.2)
       exact (Finset.card_le_card hsub).trans (by simp)
     calc ∑ m ∈ W, (P m : ℝ) * Real.exp (-β * m)
-        ≤ ∑ _m ∈ W, (P n : ℝ) * Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) :=
+        ≤ ∑ _m ∈ W, (P n : ℝ) * Real.exp (-q8k δ * Real.sqrt n) :=
           Finset.sum_le_sum hW_term
       _ = (W.card : ℝ) * ((P n : ℝ) *
-            Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n)) := by
+            Real.exp (-q8k δ * Real.sqrt n)) := by
           simp [nsmul_eq_mul]
       _ ≤ ((n : ℝ) + 1) * ((P n : ℝ) *
-            Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n)) := by
+            Real.exp (-q8k δ * Real.sqrt n)) := by
           gcongr; exact_mod_cast hW_card
       _ = ((n : ℝ) + 1) * (P n : ℝ) *
-            Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) := by ring
-  have h_final_le : (1 / 4 : ℝ) * Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 -
-      2 * Real.sqrt (Real.sqrt n)) ≤ ((n : ℝ) + 1) * (P n : ℝ) *
-        Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) := hW_ge.trans hW_le
+            Real.exp (-q8k δ * Real.sqrt n) := by ring
+  have h_final_le : (1 / 4 : ℝ) * Real.exp (q8t δ n) ≤ ((n : ℝ) + 1) * (P n : ℝ) *
+        Real.exp (-q8k δ * Real.sqrt n) := hW_ge.trans hW_le
   have hdiv : (1 / (4 * ((n : ℝ) + 1))) *
-      (Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 - 2 * Real.sqrt (Real.sqrt n)) *
-        Real.exp (Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n)) ≤ (P n : ℝ) := by
+      (Real.exp (q8t δ n) *
+        Real.exp (q8k δ * Real.sqrt n)) ≤ (P n : ℝ) := by
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     have hmul := mul_le_mul_of_nonneg_right h_final_le
-      (Real.exp_pos (Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n)).le
-    have hcan : Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) *
-        Real.exp (Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) = 1 := by
-      rw [← Real.exp_add, show -Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n +
-        Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n = 0 by ring, Real.exp_zero]
-    calc 1 * (Real.exp (Real.pi / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n - 3 -
-            2 * Real.sqrt (Real.sqrt n)) *
-          Real.exp (Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n))
+      (Real.exp_pos (q8k δ * Real.sqrt n)).le
+    have hcan : Real.exp (-q8k δ * Real.sqrt n) *
+        Real.exp (q8k δ * Real.sqrt n) = 1 := by
+      rw [← Real.exp_add, show -q8k δ * Real.sqrt n +
+        q8k δ * Real.sqrt n = 0 by ring, Real.exp_zero]
+    calc 1 * (Real.exp (q8t δ n) *
+          Real.exp (q8k δ * Real.sqrt n))
         ≤ 4 * (((n : ℝ) + 1) * (P n : ℝ) *
-            Real.exp (-Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n) *
-          Real.exp (Real.pi * (1 - δ) ^ 2 / (Real.sqrt 6 * (1 + δ)) * Real.sqrt n)) := by
+            Real.exp (-q8k δ * Real.sqrt n) *
+          Real.exp (q8k δ * Real.sqrt n)) := by
             linarith
       _ = (P n : ℝ) * (4 * ((n : ℝ) + 1)) := by
             rw [mul_assoc (((n : ℝ) + 1) * (P n : ℝ)), hcan]; ring
   refine le_trans (le_of_eq ?_) hdiv
   rw [← Real.exp_add]
   congr 2
+  unfold q8t q8k q8h q8g q8s
   field_simp
   ring
 
@@ -1370,11 +1384,11 @@ open scoped Classical
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a360254.main := by
   have hbad_zero : Tendsto (fun n : ℕ =>
-      ((Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card : ℝ) /
+      ((q8w n).card : ℝ) /
         (OMA.S_oeis_a360254_proof.P n : ℝ)) atTop (𝓝 0) := by
     obtain ⟨N, hN⟩ := OMA.S_oeis_a360254_proof.P_lower_bound
     set δ : ℝ := 1 / 1000
-    set c_gap : ℝ := (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) +
+    set c_gap : ℝ := q8e6 +
       Real.pi / Real.sqrt 6 * ((1 + (1 - δ) ^ 2) / (1 + δ)) - Real.pi * Real.sqrt (2 / 3)
     have hc_gap : 0 < c_gap := by
       have hpi_gt : (3 : ℝ) < Real.pi := Real.pi_gt_three
@@ -1386,17 +1400,18 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a360254.main := by
         rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) * (1 : ℝ) by norm_num, Real.exp_nat_mul]
         calc Real.exp 1 ^ 4 < 3 ^ 4 := pow_lt_pow_left₀ hexp_1 (Real.exp_pos 1).le (by norm_num)
           _ = 81 := by norm_num
-      have hexp_ge : (1 / 81 : ℝ) ≤ Real.exp (-2 * Real.pi / Real.sqrt 3) := by
+      have hexp_ge : (1 / 81 : ℝ) ≤ Real.exp (q8r) := by
         calc (1 / 81 : ℝ) ≤ (Real.exp 4)⁻¹ := by
               rw [one_div]; exact (inv_anti₀ (Real.exp_pos 4) hexp_4.le)
           _ = Real.exp (-4) := (Real.exp_neg 4).symm
-          _ ≤ Real.exp (-2 * Real.pi / Real.sqrt 3) := by
+          _ ≤ Real.exp (q8r) := by
+              unfold q8r
               apply Real.exp_le_exp.mpr
               rw [le_div_iff₀ (by positivity)]
               nlinarith
-      have hterm1 : (2.4 / (3.15 * 81) : ℝ) ≤ (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) := by
+      have hterm1 : (2.4 / (3.15 * 81) : ℝ) ≤ q8e6 := by
         calc (2.4 / (3.15 * 81) : ℝ) = (2.4 / 3.15) * (1 / 81) := by ring
-          _ ≤ (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) :=
+          _ ≤ q8e6 :=
               mul_le_mul (div_le_div₀ (by norm_num) hsq6_gt.le Real.pi_pos hpi_lt.le) hexp_ge
                 (by norm_num) (by positivity)
       have hsq23 : Real.sqrt (2 / 3) = Real.sqrt 6 / 3 := by
@@ -1419,9 +1434,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a360254.main := by
       dsimp [c_gap]
       linarith [show (3.15 / 2.4 : ℝ) * (4 * (1 / 1000 : ℝ)) < 2.4 / (3.15 * 81) by norm_num]
     have hbound : ∀ᶠ n : ℕ in atTop,
-        ((Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card : ℝ) /
+        ((q8w n).card : ℝ) /
           (OMA.S_oeis_a360254_proof.P n : ℝ) ≤
-        4 * ((n : ℝ) + 1) * Real.exp (3 + 2 * Real.sqrt (Real.sqrt n) - c_gap * Real.sqrt n) := by
+        4 * ((n : ℝ) + 1) * Real.exp (3 + 2 * q8s n - c_gap * Real.sqrt n) := by
       refine (eventually_ge_atTop (max N 1)).mono fun n hn => ?_
       have hnN : N ≤ n := (le_max_left N 1).trans hn
       have hn1 : 1 ≤ n := (le_max_right N 1).trans hn
@@ -1429,20 +1444,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a360254.main := by
       have hden := hN n hnN
       have hden_pos : (0 : ℝ) < (1 / (4 * ((n : ℝ) + 1))) *
           Real.exp (Real.pi / Real.sqrt 6 * ((1 + (1 - δ) ^ 2) / (1 + δ)) * Real.sqrt n - 3 -
-            2 * Real.sqrt (Real.sqrt n)) := by positivity
-      calc ((Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card : ℝ) /
+            2 * q8s n) := by unfold q8s; positivity
+      calc ((q8w n).card : ℝ) /
             (OMA.S_oeis_a360254_proof.P n : ℝ)
           ≤ Real.exp (Real.pi * Real.sqrt (2 * n / 3) -
-              (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) * Real.sqrt n) /
+              q8e6 * Real.sqrt n) /
             ((1 / (4 * ((n : ℝ) + 1))) *
               Real.exp (Real.pi / Real.sqrt 6 * ((1 + (1 - δ) ^ 2) / (1 + δ)) * Real.sqrt n - 3 -
-                2 * Real.sqrt (Real.sqrt n))) :=
+                2 * q8s n)) :=
             div_le_div₀ (Real.exp_pos _).le hnum hden_pos hden
         _ = 4 * ((n : ℝ) + 1) * (Real.exp (Real.pi * Real.sqrt (2 * n / 3) -
-              (Real.sqrt 6 / Real.pi) * Real.exp (-2 * Real.pi / Real.sqrt 3) * Real.sqrt n) /
+              q8e6 * Real.sqrt n) /
             Real.exp (Real.pi / Real.sqrt 6 * ((1 + (1 - δ) ^ 2) / (1 + δ)) * Real.sqrt n - 3 -
-              2 * Real.sqrt (Real.sqrt n))) := by field_simp
-        _ = 4 * ((n : ℝ) + 1) * Real.exp (3 + 2 * Real.sqrt (Real.sqrt n) - c_gap * Real.sqrt n) := by
+              2 * q8s n)) := by unfold q8s; field_simp
+        _ = 4 * ((n : ℝ) + 1) * Real.exp (3 + 2 * q8s n - c_gap * Real.sqrt n) := by
             rw [← Real.exp_sub]
             have hsqn : Real.sqrt (2 * (n : ℝ) / 3) = Real.sqrt (2 / 3) * Real.sqrt n := by
               rw [show (2 * (n : ℝ) / 3) = (2 / 3) * n by ring, Real.sqrt_mul (by norm_num)]
@@ -1458,7 +1473,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a360254.main := by
     refine (eventually_ge_atTop 1).mono fun n hn => ?_
     have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
     have h_ev := OMA.S_oeis_a360254_proof.two_sqrt_sqrt_le_mul_add hc_gap hn
-    have hexp_le : Real.exp (3 + 2 * Real.sqrt (Real.sqrt n) - c_gap * Real.sqrt n) ≤
+    have hexp_le : Real.exp (3 + 2 * q8s n - c_gap * Real.sqrt n) ≤
         Real.exp (3 + 2 / c_gap) * Real.exp (-(c_gap / 2 * Real.sqrt n)) := by
       rw [← Real.exp_add]
       apply Real.exp_le_exp.mpr
@@ -1471,7 +1486,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a360254.main := by
     have hn1 : (n : ℝ) + 1 ≤ 2 * (n : ℝ) := by
       have : (1 : ℝ) ≤ n := by exact_mod_cast hn
       linarith
-    calc 4 * ((n : ℝ) + 1) * Real.exp (3 + 2 * Real.sqrt (Real.sqrt n) - c_gap * Real.sqrt n)
+    calc 4 * ((n : ℝ) + 1) * Real.exp (3 + 2 * q8s n - c_gap * Real.sqrt n)
         ≤ 4 * (2 * (n : ℝ)) * (Real.exp (3 + 2 / c_gap) * Real.exp (-(c_gap / 2 * Real.sqrt n))) :=
           mul_le_mul (by linarith) hexp_le (Real.exp_pos _).le (by positivity)
       _ ≤ 4 * (2 * (n : ℝ)) * (Real.exp (3 + 2 / c_gap) *
@@ -1482,24 +1497,24 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a360254.main := by
           norm_num
   have heq : ∀ n : ℕ,
       (OMA.S_oeis_a360254.count n : ℝ) / Fintype.card (Nat.Partition n) =
-        1 - ((Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card : ℝ) /
+        1 - ((q8w n).card : ℝ) /
           (OMA.S_oeis_a360254_proof.P n : ℝ) := by
     intro n
     have hP_pos : (OMA.S_oeis_a360254_proof.P n : ℝ) ≠ 0 :=
       Nat.cast_ne_zero.mpr (OMA.S_oeis_a360254_proof.P_pos n).ne'
     have hsplit : OMA.S_oeis_a360254.count n +
-        (Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card =
+        (q8w n).card =
         OMA.S_oeis_a360254_proof.P n := by
       unfold OMA.S_oeis_a360254.count OMA.S_oeis_a360254_proof.P
       have hnot : (Finset.univ.filter (fun p : Nat.Partition n => ¬ (2 * p.parts.dedup.card < p.parts.card))) =
-          Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card) := by
-        ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
+          q8w n := by
+        ext p; simp only [q8w, Finset.mem_filter, Finset.mem_univ, true_and]; omega
       rw [← hnot]
       have hsum := Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Nat.Partition n))
         (fun p : Nat.Partition n => 2 * p.parts.dedup.card < p.parts.card) (fun _ => (1 : ℕ))
       simpa using hsum
     have hsplitR : (OMA.S_oeis_a360254.count n : ℝ) +
-        ((Finset.univ.filter (fun p : Nat.Partition n => p.parts.card ≤ 2 * p.parts.dedup.card)).card : ℝ) =
+        ((q8w n).card : ℝ) =
         (OMA.S_oeis_a360254_proof.P n : ℝ) := by exact_mod_cast hsplit
     change (OMA.S_oeis_a360254.count n : ℝ) / (OMA.S_oeis_a360254_proof.P n : ℝ) = _
     field_simp [hP_pos]

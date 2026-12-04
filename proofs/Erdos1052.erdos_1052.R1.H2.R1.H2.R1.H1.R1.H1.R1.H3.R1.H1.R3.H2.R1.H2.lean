@@ -1090,76 +1090,8 @@ theorem block_sound {r : ℕ} (pr : r.Prime) (low : 2626≤r) (high : r<6000)
   have cop := pr.coprime_factorial_of_lt (show 211<r by omega)
   simpa [checkAt,eqn,cop] using h
 
-private theorem block_00 : block 0=true := by decide +kernel
-private theorem block_01 : block 1=true := by decide +kernel
-private theorem block_02 : block 2=true := by decide +kernel
-private theorem block_03 : block 3=true := by decide +kernel
-private theorem block_04 : block 4=true := by decide +kernel
-private theorem block_05 : block 5=true := by decide +kernel
-private theorem block_06 : block 6=true := by decide +kernel
-private theorem block_07 : block 7=true := by decide +kernel
-private theorem block_08 : block 8=true := by decide +kernel
-private theorem block_09 : block 9=true := by decide +kernel
-private theorem block_10 : block 10=true := by decide +kernel
-private theorem block_11 : block 11=true := by decide +kernel
-private theorem block_12 : block 12=true := by decide +kernel
-private theorem block_13 : block 13=true := by decide +kernel
-private theorem block_14 : block 14=true := by decide +kernel
-private theorem block_15 : block 15=true := by decide +kernel
-private theorem block_16 : block 16=true := by decide +kernel
-private theorem block_17 : block 17=true := by decide +kernel
-private theorem block_18 : block 18=true := by decide +kernel
-private theorem block_19 : block 19=true := by decide +kernel
-private theorem block_20 : block 20=true := by decide +kernel
-private theorem block_21 : block 21=true := by decide +kernel
-private theorem block_22 : block 22=true := by decide +kernel
-private theorem block_23 : block 23=true := by decide +kernel
-private theorem block_24 : block 24=true := by decide +kernel
-private theorem block_25 : block 25=true := by decide +kernel
-private theorem block_26 : block 26=true := by decide +kernel
-private theorem block_27 : block 27=true := by decide +kernel
-private theorem block_28 : block 28=true := by decide +kernel
-private theorem block_29 : block 29=true := by decide +kernel
-private theorem block_30 : block 30=true := by decide +kernel
-private theorem block_31 : block 31=true := by decide +kernel
-private theorem block_32 : block 32=true := by decide +kernel
-private theorem block_33 : block 33=true := by decide +kernel
-theorem blocks (b : ℕ) (hb : b<34) : block b=true := by
-  interval_cases b
-  · exact block_00
-  · exact block_01
-  · exact block_02
-  · exact block_03
-  · exact block_04
-  · exact block_05
-  · exact block_06
-  · exact block_07
-  · exact block_08
-  · exact block_09
-  · exact block_10
-  · exact block_11
-  · exact block_12
-  · exact block_13
-  · exact block_14
-  · exact block_15
-  · exact block_16
-  · exact block_17
-  · exact block_18
-  · exact block_19
-  · exact block_20
-  · exact block_21
-  · exact block_22
-  · exact block_23
-  · exact block_24
-  · exact block_25
-  · exact block_26
-  · exact block_27
-  · exact block_28
-  · exact block_29
-  · exact block_30
-  · exact block_31
-  · exact block_32
-  · exact block_33
+theorem blocks (b : ℕ) (hb : b < 34) : block b = true := by
+  interval_cases b <;> decide +kernel
 
 theorem linear {r : ℕ} (pr : r.Prime) (low : 2626≤r) :
     (∑ i∈range 8, if possible (2^(i+1)*r-1) then
@@ -1500,98 +1432,9 @@ private theorem batch85 : rateBlock 85=true := by decide +kernel
 private theorem batch86 : rateBlock 86=true := by decide +kernel
 private theorem batch87 : rateBlock 87=true := by decide +kernel
 private theorem batch88 : rateBlock 88=true := by decide +kernel
-theorem allRateBlocks : ∀ b<89,rateBlock b=true := by
-  intro b h
-  interval_cases b
-  · exact batch0
-  · exact batch1
-  · exact batch2
-  · exact batch3
-  · exact batch4
-  · exact batch5
-  · exact batch6
-  · exact batch7
-  · exact batch8
-  · exact batch9
-  · exact batch10
-  · exact batch11
-  · exact batch12
-  · exact batch13
-  · exact batch14
-  · exact batch15
-  · exact batch16
-  · exact batch17
-  · exact batch18
-  · exact batch19
-  · exact batch20
-  · exact batch21
-  · exact batch22
-  · exact batch23
-  · exact batch24
-  · exact batch25
-  · exact batch26
-  · exact batch27
-  · exact batch28
-  · exact batch29
-  · exact batch30
-  · exact batch31
-  · exact batch32
-  · exact batch33
-  · exact batch34
-  · exact batch35
-  · exact batch36
-  · exact batch37
-  · exact batch38
-  · exact batch39
-  · exact batch40
-  · exact batch41
-  · exact batch42
-  · exact batch43
-  · exact batch44
-  · exact batch45
-  · exact batch46
-  · exact batch47
-  · exact batch48
-  · exact batch49
-  · exact batch50
-  · exact batch51
-  · exact batch52
-  · exact batch53
-  · exact batch54
-  · exact batch55
-  · exact batch56
-  · exact batch57
-  · exact batch58
-  · exact batch59
-  · exact batch60
-  · exact batch61
-  · exact batch62
-  · exact batch63
-  · exact batch64
-  · exact batch65
-  · exact batch66
-  · exact batch67
-  · exact batch68
-  · exact batch69
-  · exact batch70
-  · exact batch71
-  · exact batch72
-  · exact batch73
-  · exact batch74
-  · exact batch75
-  · exact batch76
-  · exact batch77
-  · exact batch78
-  · exact batch79
-  · exact batch80
-  · exact batch81
-  · exact batch82
-  · exact batch83
-  · exact batch84
-  · exact batch85
-  · exact batch86
-  · exact batch87
-  · exact batch88
+theorem allRateBlocks : ∀ b<89, rateBlock b=true := by
+  intro b hb
+  interval_cases b <;> decide +kernel
 theorem linear {r : ℕ} (prime : r.Prime) (large : 3310≤r) :
     ThirteenDyadic.trunc possible (ThirteenForest.coeff possible 2) 8 r ≤ (4/5)/r +
       (if r=6841 then 62 else 44)/1000000 := linear_of_blocks allRateBlocks prime large

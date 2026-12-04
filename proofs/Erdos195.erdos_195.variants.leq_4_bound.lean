@@ -182,13 +182,6 @@ private lemma aw : ∀ (u v : Fin 16),
     ¬ cm 0 a → ¬ cm 0 b → cm 2 c → ¬ cm 1 c → cm 2 d → ¬ cm 1 d →
       ¬ (cl 1 a < cl 1 b ∧ cl 2 c < cl 2 d) := by decide
 
-private def bw (z : ℤ) : ℕ := if z = 0 then 0 else cc z + 1
-
-private lemma ai : ∀ (u v : Fin 16),
-    bz u - 1 = 2 * bz v →
-    ¬ bw (bz u) < bw (bz v) := by decide
-
-
 private lemma bj {i : ℕ} {a b : ℤ}
     (h : ci i (a % 8) = ci i (b % 8)) : a % 8 = b % 8 := by
   obtain ⟨u, hu⟩ := av a
@@ -318,10 +311,6 @@ private lemma ae (z : ℤ) : 2 * cj z ≤ ck z := by
     decide
   · simp [ck, hz]
 
-private lemma bn : ck 0 = 0 := by
-  have hs : cj 0 = 0 := be.mpr (Or.inl rfl)
-  norm_num [ck, hs]
-
 private lemma an : ck (-1) = 3 := by simp [ck]
 
 private def cn (z : ℤ) : ℕ := ce (ck z) + cl (cj z) z
@@ -365,20 +354,6 @@ private lemma au {i : ℕ} {a b : ℤ}
     (h : cn a < cn b) : cl i a < cl i b := by
   simpa only [cn, ck, if_neg ha', if_neg hb', ha, hb, Nat.add_lt_add_iff_left] using h
 
-private lemma aq {a b : ℤ} (h : cn a < cn b) : b ≠ 0 := by
-  intro hb
-  subst b
-  have hs := ao h
-  rw [bn] at hs
-  have ha' : a ≠ -1 := by
-    intro he
-    subst a
-    rw [an] at hs
-    omega
-  have hsa := ae a
-  have ha : a = 0 := (be.mp (by omega : cj a = 0)).resolve_right ha'
-  exact (lt_irrefl _) (ha ▸ h)
-
 private lemma aa {a b : ℤ} (hap : a + (-1) = 2 * b)
     (hab : cn a < cn b) (hb₁ : cn b < cn (-1)) : False := by
   have hsa := ao (hab.trans hb₁)
@@ -388,23 +363,12 @@ private lemma aa {a b : ℤ} (hap : a + (-1) = 2 * b)
   have htb := ae b
   have hba : cm 1 a := bt.mp (by omega)
   have hbb : cm 1 b := bt.mp (by omega)
-  have han : a ≠ -1 := fun h => (lt_irrefl _) (h ▸ hab.trans hb₁)
-  have hbn : b ≠ -1 := fun h => (lt_irrefl _) (h ▸ hb₁)
-  have hbz := aq hab
-  have hpre : bw a < bw b := by
-    by_cases haz : a = 0
-    · simp [bw, haz, hbz]
-    · have hsa' : cj a = 1 := by
-        have hn : cj a ≠ 0 := fun h => (be.mp h).elim haz han
-        omega
-      have hsb' : cj b = 1 := by
-        have hn : cj b ≠ 0 := fun h => (be.mp h).elim hbz hbn
-        omega
-      have hr := au hsa' hsb' han hbn hab
-      simpa [bw, haz, hbz, cl] using hr
   obtain ⟨u, rfl⟩ := bf hba
   obtain ⟨v, rfl⟩ := bf hbb
-  exact ai u v (by omega) hpre
+  -- Both entries lie in [-8, 7], where the original ranking can be checked directly.
+  have check : ∀ u v : Fin 16, bz u - 1 = 2 * bz v →
+      ¬ (cn (bz u) < cn (bz v) ∧ cn (bz v) < cn (-1)) := by decide +kernel
+  exact check u v (by omega) ⟨hab, hb₁⟩
 
 private lemma bg {i : ℕ} {a b c d e : ℤ} (ha : cm i a) (hb : cm i b)
     (hap₁ : a + c = 2 * b) (hap₂ : b + d = 2 * c) (hap₃ : c + e = 2 * d) :

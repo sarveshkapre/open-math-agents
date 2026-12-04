@@ -1,5 +1,8 @@
 import FormalConjectures.Other.EquationalTheories_677_255
 
+/-! The term-tree countermodel, with the nested cancellation cases discharged
+from the constructor alternatives and strict subtree-size bounds. -/
+
 namespace EquationalTheories_677_255.OMA
 
 inductive T | a | node : T → T → T
@@ -46,31 +49,16 @@ lemma op_sz (p q : T) : op p q = node p q ∨ (sizeOf p < sizeOf q ∧ sizeOf (o
   · exact .inr ⟨sub_size _ _ h2, by rw [h1]; simp; omega, h2⟩
 
 lemma lemB (x y : T) : op x (op (op y x) y) = node x (op (op y x) y) := by
-  generalize hz : op y x = z; generalize hu : op z y = u
-  rcases op_eq x u with h | ⟨l, r, hequ, -, hs, hr⟩
+  rcases op_eq x (op (op y x) y) with h | ⟨l, r, hequ, _, hs, hr⟩
   · exact h
-  exfalso
-  subst hequ
-  have hxu := sub_size _ _ hs
-  rcases op_sz z y with hu2 | ⟨hzy, huy, _⟩
-  · rw [hu] at hu2; injection hu2 with e1 e2; subst l; subst r
-    rcases op_sz y x with hz2 | ⟨hyx, hzx, _⟩
-    · rw [hz] at hz2; subst hz2
-      rcases op_eq x (node y x) with hw | ⟨w1, w2, heq1, hw, _, _⟩
-      · rcases op_sz (node x (node y x)) x with hy | ⟨h1, _, _⟩
-        · rw [hw, hy] at hr; have := congrArg sizeOf hr; simp at this; omega
-        · simp at h1; omega
-      · injection heq1 with e1 _; subst e1
-        rw [hw, hz] at hr; have := congrArg sizeOf hr; simp at this; omega
-    · rw [hz] at hzx
-      rcases op_sz (op x z) x with hy | ⟨h1, _, _⟩
-      · rw [hy] at hr; have := congrArg sizeOf hr; simp at this; omega
-      · rcases op_sz x z with hw | ⟨h2, _, _⟩
-        · rw [hw] at h1; simp at h1; omega
-        · omega
-  · rcases op_sz y x with hz2 | ⟨_, _, _⟩
-    · rw [hz] at hz2; have := congrArg sizeOf hz2; simp at this; omega
-    · rw [hu] at huy; omega
+  have := sub_size _ _ hs
+  have := op_sz (op y x) y
+  have := op_sz y x
+  have := op_eq x (node y x)
+  have := op_sz (node x (node y x)) x
+  have := op_sz (op x (op y x)) x
+  have := op_sz x (op y x)
+  grind
 
 end EquationalTheories_677_255.OMA
 

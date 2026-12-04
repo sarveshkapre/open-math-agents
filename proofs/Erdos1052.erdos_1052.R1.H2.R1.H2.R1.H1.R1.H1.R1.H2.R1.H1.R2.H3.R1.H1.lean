@@ -60,12 +60,6 @@ theorem small_simple {n p : ℕ} {S : Finset ℕ} (hn : IsUnitaryPerfect n)
       (hp.pow_dvd_iff_le_factorization h0).2 h⟩))
   omega
 
-theorem fixed_divides {n : ℕ} (h3 : 3 ∣ n) (h5 : 5 ∣ n) (h7 : 7 ∣ n)
-    (h19 : 19 ∣ n) (h31 : 31 ∣ n) (h223 : 223 ∣ n) (h607 : 607 ∣ n)
-    (h3967 : 3967 ∣ n) (h8191 : 8191 ∣ n) : ∀ p ∈ fixed, p ∣ n := by
-  intro p hp
-  simp only [fixed, Finset.mem_insert, Finset.mem_singleton] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
 
 theorem extra_product {n : ℕ} {S X : Finset ℕ} (hn : IsUnitaryPerfect n)
     (hS : ∀ q, q ∈ S ↔ q.Prime ∧ q ≠ 2 ∧ q ^ 2 ∣ n)
@@ -361,16 +355,6 @@ theorem structural {n : ℕ} {S : Finset ℕ}
     have two : ({16381,19423}:Finset ℕ).card=2 := by decide
     omega
 
-/-- Product bound for an arbitrary finite collection of further simple prime divisors. -/
-theorem simple_product {n : ℕ} {S X : Finset ℕ}
-    (hn : Erdos1052.IsUnitaryPerfect n)
-    (hS : ∀p, p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n)
-    (hmin : ∀p∈S,25000≤p)
-    (hfixed : ∀p∈({3,5,7,19,31,223,607,3967,8191}:Finset ℕ),p∣n)
-    (dis : Disjoint ({3,5,7,19,31,223,607,3967,8191}:Finset ℕ) X)
-    (simple : ∀p∈X,p.Prime ∧ p∣n ∧ n.factorization p=1) :
-    ∏p∈X,(1+(p:ℚ))/(p:ℚ) ≤ 4398379319617/4398046511104 :=
-  Mass.extra_product hn hS hmin hfixed dis simple
 
 end OMA.Large128.Official
 
@@ -525,33 +509,11 @@ section
 
 /- Prime-power components and collisions in a unitary-perfect number. -/
 namespace OMA.ElevenIndexPairs
+open OMA.Large128.SimpleComponents (component collision)
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (prod_eq_two_mul)
 
-theorem component {n p q : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (pp : p.Prime) (pn : p∣n) (qp : q.Prime) (q2 : q≠2)
-    (div : q∣1+p^n.factorization p) : q∣n := by
-  have pm := Nat.mem_primeFactors.mpr ⟨pp,pn,h.2.ne'⟩
-  have all : q∣2*n := OMA.R_Erdos1052_erdos_1052_R1_H2_R1.prod_eq_two_mul h ▸
-    div.trans (Finset.dvd_prod_of_mem (fun r => 1+r^n.factorization r) pm)
-  exact (qp.dvd_mul.mp all).resolve_left (fun x => q2 ((Nat.prime_dvd_prime_iff_eq qp Nat.prime_two).mp x))
 
-theorem collision {n p s c : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (pp : p.Prime) (pn : p∣n) (sp : s.Prime) (sn : s∣n) (distinct : p≠s)
-    (cp : c.Prime) (c2 : c≠2)
-    (dc : c∣1+p^n.factorization p) (ds : c∣1+s^n.factorization s) : c^2∣n := by
-  have sub : ({p,s} : Finset ℕ) ⊆ n.primeFactors := by
-    intro z m
-    rcases Finset.mem_insert.mp m with rfl|m
-    · exact Nat.mem_primeFactors.mpr ⟨pp,pn,h.2.ne'⟩
-    · obtain rfl := Finset.mem_singleton.mp m
-      exact Nat.mem_primeFactors.mpr ⟨sp,sn,h.2.ne'⟩
-  have two := Finset.prod_dvd_prod_of_subset _ _ (fun p => 1+p^n.factorization p) sub
-  rw [Finset.prod_pair distinct,OMA.R_Erdos1052_erdos_1052_R1_H2_R1.prod_eq_two_mul h] at two
-  have sq : c^2∣2*n := by rw [pow_two]; exact (mul_dvd_mul dc ds).trans two
-  have cop := (Nat.prime_two.coprime_iff_not_dvd.mpr
-    (fun dv => c2 ((Nat.prime_dvd_prime_iff_eq Nat.prime_two cp).mp dv).symm)).symm
-  exact (cop.pow_left 2).dvd_of_dvd_mul_left sq
 
 end OMA.ElevenIndexPairs
 
@@ -561,6 +523,7 @@ section
 
 /- Divisibility restrictions on the odd index in the 128 modulo 256 branch of #44122. -/
 namespace OMA.ElevenIndexPairs
+open OMA.Large128.SimpleComponents (component collision)
 
 open Finset
 
@@ -1382,28 +1345,6 @@ theorem actual {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hs
     fourth_phase h hs floor small five qn,eighth_phase h hs floor small qn,
     additional_eighth_prime h hs floor five qn⟩
 
-/-- The full H3 antecedent of the registered reduction entails the cofactor profile. -/
-theorem h3_profile : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
-    ∀ S : Finset ℕ, (∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) →
-    (∀ z ∈ S, 128 ≤ z ∧ S.card + 3 ≤ z) →
-    ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ))) ≤ 2101 / 2097 →
-    4 ∣ padicValNat 2 n → 3 ∣ n → 5 ∣ n → 7 ∣ n → 19 ∣ n →
-    (∀ N : Finset ℕ, S ⊆ N → (∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) →
-      ∏ z ∈ N, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097 →
-      (∃ z ∈ N, z ∣ 2 ^ padicValNat 2 n + 1 ∧ z % 3 = 2) ∧
-      ∀ z ∈ N, z % 3 = 2 → Even (n.factorization z)) →
-    16 ∣ padicValNat 2 n → padicValNat 2 n % 64 ≠ 32 → 31 ∣ n →
-    (∀ q : ℕ, q.Prime → q ∣ n → q < 5057 →
-      q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 19 ∨ q = 31 ∨ q = 223 ∨ q = 607 ∨ q = 3967) →
-    223 ∣ n → 607 ∣ n → 3967 ∣ n → 128 ≤ padicValNat 2 n →
-    ∏ z ∈ S, (1 + 5 / (z : ℚ)) ≤ 5001 / 5000 → (∀ z ∈ S, 25000 ≤ z) →
-    8191 ∣ n → ¬ 8191 ^ 2 ∣ n → padicValNat 2 n % 256 = 128 →
-    59649589127497217 ∈ S → 16 ∣ n.factorization 59649589127497217 →
-    n.factorization 59649589127497217 % 128 ≠ 64 →
-    n.factorization 59649589127497217 % 256 ≠ 128 →
-    Profile n S := by
-  rintro n h _ S hs _ _ _ _ five _ _ _ _ _ _ small m223 _ _ _ _ floor _ _ phase _ _ _ _
-  exact actual h hs floor small five m223 phase
 
 end OMA.Large128
 
