@@ -4,7 +4,9 @@ import Mathlib
 /-! A004044, radius-one ternary covering codes. This reduction first excludes
 every code contained in a proper affine hyperplane by counting a least-populated
 fiber of the ball of errors. When the code size is divisible by 3^(n-2*m),
-sphere counting leaves exactly one smaller multiple to rule out.
+sphere counting leaves exactly one smaller multiple to rule out. At length 14
+that size is 170586. H3 isolates codes invariant under eight independent
+translations, for which the projected-cover argument gives at least 177147.
 
 The upper construction, length_bound and ball_bound are from ZedingZhang's
 merged reduction #9141. The checker allows only the statement and Mathlib as
