@@ -16,11 +16,14 @@ namespace OMA.R_oeis_a004044_R2
 
 open OMA.S_oeis_a004044
 
-/-- Exclude the unique smaller multiple of 3^(n-2*m) for a full-span code. -/
+/-- Exclude the unique smaller multiple for full-span codes outside the
+length-fourteen family invariant under eight independent translations. -/
 def H1 : Prop := ∀ m : ℕ, 0 < m → let n := (3^m+1)/2
     ∀ C : Finset (Fin n → ZMod 3), IsCoveringCode n C →
     (∀ f : (Fin n → ZMod 3) →+ ZMod 3, Function.Surjective f →
       ∀ a : ZMod 3, ∃ c ∈ C, f c ≠ a) →
+    ¬ (m=3 ∧ ∃ H : Submodule (ZMod 3) (Fin n → ZMod 3), Module.finrank (ZMod 3) H=8 ∧
+      ∀ c ∈ C, ∀ h ∈ H, c+h ∈ C) →
     C.card ≠ (3^m-1)*3^(n-2*m)
 
 /-- Lower bound for full-span covers whose size is not the indicated multiple. -/
@@ -29,6 +32,25 @@ def H2 : Prop := ∀ m : ℕ, 0 < m → let n := (3^m+1)/2
     (∀ f : (Fin n → ZMod 3) →+ ZMod 3, Function.Surjective f →
       ∀ a : ZMod 3, ∃ c ∈ C, f c ≠ a) →
     ¬ 3^(n-2*m) ∣ C.card → 3^(n-m) ≤ C.card
+
+/-- The eight-dimensional translation-period case at the first unresolved length. -/
+def H3 : Prop := ∀ C : Finset (Fin 14 → ZMod 3), IsCoveringCode 14 C →
+    ∀ H : Submodule (ZMod 3) (Fin 14 → ZMod 3), Module.finrank (ZMod 3) H=8 →
+    (∀ c ∈ C, ∀ h ∈ H, c+h ∈ C) → 177147 ≤ C.card
+
+lemma exclude_exceptional (h1 : H1) (h3 : H3) (m : ℕ) (hm : 0 < m)
+    (C : Finset (Fin ((3^m+1)/2) → ZMod 3)) (hc : IsCoveringCode _ C)
+    (full : ∀ f : (Fin ((3^m+1)/2) → ZMod 3) →+ ZMod 3, Function.Surjective f →
+      ∀ a : ZMod 3, ∃ c ∈ C, f c ≠ a) :
+    C.card ≠ (3^m-1)*3^((3^m+1)/2-2*m) := by
+  classical
+  by_cases special : m=3 ∧ ∃ H : Submodule (ZMod 3) (Fin ((3^m+1)/2) → ZMod 3),
+      Module.finrank (ZMod 3) H=8 ∧ ∀ c ∈ C, ∀ h ∈ H, c+h ∈ C
+  · obtain ⟨rfl,H,rankH,period⟩ := special
+    have lower := h3 C hc H rankH period
+    norm_num
+    omega
+  · exact h1 m hm C hc full special
 
 lemma length_bound (m : ℕ) : m ≤ (3^m+1)/2 := by
   have aux : ∀ k : ℕ, 2*k+1 ≤ 3^k := by
@@ -232,8 +254,8 @@ lemma only_smaller_multiple {q b k : ℕ} (hb : 0 < b) (hd : b ∣ k)
   have he : t = q-1 := by omega
   rw [he, Nat.mul_comm]
 
-theorem main : H1 → H2 → type_of% @OMA.S_oeis_a004044.main := by
-  intro h1 h2 m hm
+theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a004044.main := by
+  intro h1 h2 h3 m hm
   classical
   let n := (3^m+1)/2
   have hlen : 2*n=3^m+1 := by
@@ -282,7 +304,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a004044.main := by
           exact cap
         rw [←goalSize] at hsmall
         have eq := only_smaller_multiple (b := b) (q := q) (by dsimp [b]; positivity) hd sphere hsmall
-        exact h1 (s+1) (by omega) C hc full eq
+        exact exclude_exceptional h1 h3 (s+1) (by omega) C hc full eq
       · exact h2 (s+1) (by omega) C hc full hd
     · push Not at full
       obtain ⟨f,hf,a,ha⟩ := full
